@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0F1923">
+<title>Salaat Tracker — Omar Family</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+:root{
+  --green:#1D9E75;--green-l:#E1F5EE;--green-d:#085041;--green-m:#0F6E56;
+  --amber:#BA7517;--amber-l:#FAEEDA;
+  --red:#A32D2D;--red-l:#FCEBEB;
+  --navy:#0F1923;--navy-m:#1A2B3C;
+  --card:#1E2D3D;--card2:#243447;
+  --bdr:rgba(255,255,255,0.08);--bdr2:rgba(255,255,255,0.15);
+  --txt:#F0F4F8;--txt2:#8FA5B8;--txt3:#5A7490;
+  --r:12px;--rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--navy);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+body{display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+#app{width:100%;max-width:430px;min-height:100vh;display:flex;flex-direction:column;padding-bottom:140px}
+
+/* Header */
+.hdr{text-align:center;padding:1rem 1rem 0.4rem}
+.hdr h1{font-size:19px;font-weight:600;color:var(--txt);letter-spacing:-0.3px}
+.hdr p{font-size:11px;color:var(--txt2);margin-top:2px}
+.sync-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--txt3);margin-right:4px;vertical-align:middle}
+.sync-dot.live{background:var(--green)}
+.sync-dot.err{background:var(--red)}
+
+/* Bottom nav */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--navy-m);border-top:0.5px solid var(--bdr2);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom)}
+.nb{flex:1;padding:0.85rem 0 0.65rem;display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:none;cursor:pointer;color:var(--txt3);font-size:12px;font-family:inherit;transition:color 0.15s}
+.nb i{font-size:24px}
+.nb.active{color:var(--green)}
+
+/* Date bar */
+.date-bar{background:var(--card);border-radius:var(--rs);padding:0.45rem 1rem;text-align:center;margin:0.5rem 1rem 0.65rem;font-size:12px;color:var(--txt2)}
+
+/* Next prayer */
+.next-card{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r);margin:0 1rem 0.7rem;padding:0.9rem 1.1rem;display:flex;align-items:center;justify-content:space-between}
+.nl{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:0.07em}
+.nn{font-size:22px;font-weight:600;color:var(--txt);margin-top:2px}
+.nt{font-size:12px;color:var(--txt2);margin-top:1px}
+.cdv{font-size:22px;font-weight:600;color:var(--green);text-align:right}
+.cdl{font-size:10px;color:var(--txt3);text-align:right}
+
+/* Section label */
+.sec{font-size:10px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:0.08em;margin:0 1rem 0.4rem}
+
+/* Family bar */
+.fbar{display:flex;gap:10px;overflow-x:auto;padding:4px 1rem 8px;margin-bottom:0.7rem;scrollbar-width:none;align-items:flex-start}
+.fbar::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;padding:14px 18px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#1E2D3D;position:relative;min-width:82px;min-height:110px;justify-content:center}
+.chip.active{border-color:#1D9E75;background:rgba(29,158,117,0.15)}
+.av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0}
+.cn{font-size:14px;color:#8FA5B8;white-space:nowrap;margin-top:2px}
+.chip.active .cn{color:#1D9E75}
+.cs{font-size:12px;color:#5A7490}
+.chip.active .cs{color:#1D9E75}
+.you-badge{position:absolute;top:-4px;right:-4px;background:var(--green);color:#fff;font-size:8px;padding:1px 4px;border-radius:6px;font-weight:600}
+
+/* Prayer rows */
+.pgrid{display:grid;gap:6px;margin:0 1rem 0.7rem}
+.pr{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--rs);padding:0.7rem 0.9rem;display:flex;align-items:center;gap:10px}
+.pr.done{border-color:var(--green);background:rgba(29,158,117,0.1)}
+.pr.current{box-shadow:0 0 0 1.5px var(--green)}
+.pi{flex:1}
+.pn{font-size:14px;font-weight:500;color:var(--txt)}
+.pr.done .pn{color:#5DCAA5}
+.pt{font-size:12px;color:var(--txt3);margin-top:1px}
+.pr.done .pt{color:var(--green-m)}
+.ar{font-size:13px;color:var(--txt3);margin-left:5px}
+.tick{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--bdr2);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt3);font-size:17px;flex-shrink:0;transition:all 0.15s}
+.tick.done{background:var(--green);border-color:var(--green);color:#fff}
+.mkb{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--amber);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--amber);font-size:15px;flex-shrink:0}
+
+/* Family summary */
+.fsum{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r);margin:0 1rem 0.7rem;padding:0.9rem 1rem}
+.stitle{font-size:11px;color:var(--txt3);margin-bottom:0.6rem}
+.srow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:4px 0}
+.srow:last-child{margin-bottom:0}
+.dots{display:flex;gap:4px}
+.dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--bdr2);display:flex;align-items:center;justify-content:center;font-size:9px}
+.dot.done{background:var(--green);border-color:var(--green);color:#fff}
+.dot.mkup{background:var(--amber);border-color:var(--amber);color:#fff}
+
+/* Buttons */
+.mgr-btn{width:calc(100% - 2rem);margin:0 1rem 0.7rem;padding:0.55rem;border-radius:var(--rs);border:0.5px dashed var(--bdr2);background:transparent;cursor:pointer;font-size:12px;color:var(--txt3);font-family:inherit}
+.legend{display:flex;gap:12px;margin:0 1rem 0.7rem;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--txt3)}
+.ld{width:10px;height:10px;border-radius:50%}
+
+/* Streaks */
+.sgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 1rem 0.7rem}
+.sd{display:flex;flex-direction:column;align-items:center;gap:3px}
+.sl{font-size:9px;color:var(--txt3)}
+.sl.tod{color:var(--txt);font-weight:600}
+.sn{font-size:9px;color:var(--txt3)}
+.sdots{display:flex;flex-direction:column;gap:2px}
+.sp{width:14px;height:14px;border-radius:50%}
+.sp.done{background:var(--green)}
+.sp.mkup{background:var(--amber)}
+.sp.miss{background:var(--card2);border:0.5px solid var(--bdr2)}
+.sp.fut{background:transparent;border:0.5px dashed var(--bdr)}
+.stat-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 1rem 0.7rem}
+.stat{background:var(--card);border-radius:var(--rs);padding:0.9rem;text-align:center}
+.sv{font-size:26px;font-weight:600;color:var(--txt)}
+.sl2{font-size:11px;color:var(--txt3);margin-top:2px}
+
+/* Makeup */
+.mksec{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r);margin:0 1rem 0.7rem;padding:0.9rem 1rem}
+.mkrow{display:flex;align-items:center;justify-content:space-between;padding:0.45rem 0;border-bottom:0.5px solid var(--bdr)}
+.mkrow:last-child{border-bottom:none}
+.mkn{font-size:13px;color:var(--txt)}
+.mkd{font-size:11px;color:var(--txt3);margin-top:1px}
+.mkdone{font-size:11px;padding:4px 10px;border-radius:var(--rs);border:0.5px solid var(--green);background:transparent;color:var(--green);cursor:pointer;font-family:inherit}
+.nomk{font-size:13px;color:var(--txt3);text-align:center;padding:0.75rem 0}
+
+/* Qibla */
+.qwrap{display:flex;flex-direction:column;align-items:center;gap:0.9rem;padding:0.5rem 1rem}
+.compass{width:230px;height:230px;border-radius:50%;border:1px solid var(--bdr2);background:var(--card);position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cring{width:210px;height:210px;border-radius:50%;border:1.5px solid var(--bdr2);position:absolute}
+.cc{font-size:11px;font-weight:600;color:var(--txt2);position:absolute}
+.qb{font-size:32px;font-weight:600;color:var(--txt)}
+.qi{font-size:12px;color:var(--txt2);text-align:center;line-height:1.6}
+.qbtn{padding:0.65rem 1.4rem;border-radius:var(--rs);border:none;background:var(--green);color:#fff;font-size:13px;cursor:pointer;font-family:inherit;font-weight:500}
+
+/* Modal */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;z-index:200}
+.modal{background:var(--navy-m);border-radius:18px 18px 0 0;padding:1.2rem;width:100%;max-height:75vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:0.8rem;color:var(--txt)}
+.mmem{display:flex;align-items:center;gap:10px;padding:0.5rem 0;border-bottom:0.5px solid var(--bdr)}
+.mmem:last-of-type{border-bottom:none}
+.mname{flex:1;font-size:14px;color:var(--txt)}
+.rmbtn{width:28px;height:28px;border-radius:50%;border:0.5px solid var(--bdr2);background:transparent;cursor:pointer;color:var(--txt3);display:flex;align-items:center;justify-content:center;font-size:14px}
+.arow{display:flex;gap:8px;margin-top:0.8rem}
+.arow input{flex:1;padding:0.5rem 0.75rem;border-radius:var(--rs);border:0.5px solid var(--bdr2);background:var(--card);font-size:13px;color:var(--txt);font-family:inherit;outline:none}
+.arow button{padding:0.5rem 1rem;border-radius:var(--rs);border:none;background:var(--green);color:#fff;font-size:13px;cursor:pointer;font-family:inherit}
+.cbtn{width:100%;padding:0.65rem;border-radius:var(--rs);border:0.5px solid var(--bdr2);background:transparent;cursor:pointer;font-size:13px;color:var(--txt2);margin-top:0.75rem;font-family:inherit}
+
+/* Setup / login */
+.setup{display:flex;flex-direction:column;align-items:center;padding:2.5rem 1.5rem;gap:1rem}
+.setup h2{font-size:20px;font-weight:600;text-align:center;color:var(--txt)}
+.setup p{font-size:13px;color:var(--txt2);text-align:center;line-height:1.6}
+.name-grid{width:100%;display:flex;flex-direction:column;gap:8px}
+.name-chip{display:flex;align-items:center;gap:10px;background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--rs);padding:0.65rem 1rem;cursor:pointer;transition:all 0.15s}
+.name-chip:hover,.name-chip.sel{border-color:var(--green);background:rgba(29,158,117,0.12)}
+.name-chip span{font-size:15px;color:var(--txt);flex:1}
+.start-btn{width:100%;padding:0.85rem;border-radius:var(--rs);border:none;background:var(--green);color:#fff;font-size:15px;cursor:pointer;font-family:inherit;font-weight:500;margin-top:0.5rem}
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:1rem}
+.spinner{width:32px;height:32px;border:2.5px solid var(--bdr2);border-top-color:var(--green);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err-box{background:rgba(163,45,45,0.15);border:0.5px solid var(--red);border-radius:var(--rs);padding:1rem;margin:1rem;font-size:13px;color:#F09595;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading"><div class="spinner"></div><p style="font-size:13px;color:var(--txt3)">Connecting...</p></div></div>
+
+<!-- ══════════════════════════════════════════════════════
+     FIREBASE CONFIG — paste your project config below
+     Get this from: Firebase Console → Project Settings → Your Apps → SDK setup
+     ══════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────────────
+const firebaseConfig = {
+  apiKey:            "AIzaSyA1FD7Tk3SoY0rrPej5ulIhR3oBCLCW9HY",
+  authDomain:        "omar-salaat.firebaseapp.com",
+  projectId:         "omar-salaat",
+  storageBucket:     "omar-salaat.firebasestorage.app",
+  messagingSenderId: "130056733437",
+  appId:             "1:130056733437:web:331667c6fb52c4605d7494"
+};
+// ─────────────────────────────────────────────────────────────────────
+
+// ── FAMILY MEMBERS — edit this list to match your household ──────────
+const FAMILY_MEMBERS = [
+  'Jardine',
+  'Yumna',
+  'Moosa',
+  'Faaiza',
+  'Ilhaam'
+];
+// ─────────────────────────────────────────────────────────────────────
+
+const PRAYERS=[{key:'fajr',name:'Fajr',ar:'الفجر'},{key:'dhuhr',name:'Dhuhr',ar:'الظهر'},{key:'asr',name:'Asr',ar:'العصر'},{key:'maghrib',name:'Maghrib',ar:'المغرب'},{key:'isha',name:'Isha',ar:'العشاء'}];
+const AVC=[['#E1F5EE','#1D9E75'],['#E6F1FB','#185FA5'],['#FAEEDA','#BA7517'],['#FCEBEB','#A32D2D'],['#EEEDFE','#534AB7'],['#EAF3DE','#3B6D11']];
+const LAT=-25.7479,LNG=28.2293,QIBLA=21.4;
+
+// ── State ─────────────────────────────────────────────────────────────
+let S={
+  me: localStorage.getItem('salaat_me')||null,
+  tab:'today',
+  modal:false,
+  viewMember:null,
+  compassHdg:null,
+  compassErr:null,
+  familyData:{},   // {memberName: {fajr:bool, dhuhr:bool, ...}} for today
+  synced:false,
+  syncErr:false,
+};
+
+// ── Firebase init ─────────────────────────────────────────────────────
+let app,db;
+try{
+  app=initializeApp(firebaseConfig);
+  db=getFirestore(app);
+}catch(e){
+  document.getElementById('app').innerHTML=`<div class="err-box">
+    <b>Firebase not configured.</b><br><br>
+    Open the HTML file and paste your Firebase config keys where marked.<br><br>
+    <code style="font-size:11px;opacity:0.8">${e.message}</code>
+  </div>`;
+  throw e;
+}
+
+// ── Prayer times via AlAdhan API (Karachi method, Hanafi Asr) ────────
+// method=1 (Karachi), school=1 (Hanafi)
+function fmt(h){const t=Math.round(h*60),hh=Math.floor(t/60)%24,mm=t%60,ap=hh>=12?'PM':'AM';return`${hh%12||12}:${mm.toString().padStart(2,'0')} ${ap}`;}
+function parseTime(str){const[h,m]=str.split(':').map(Number);return h+m/60;}
+
+async function fetchAlAdhanTimes(dateStr){
+  const[y,mo,d]=dateStr.split('-');
+  const url=`https://api.aladhan.com/v1/timingsByCity/${d}-${mo.padStart(2,'0')}-${y}?city=Pretoria&country=ZA&method=1&school=1`;
+  const res=await fetch(url);
+  const json=await res.json();
+  if(json.code!==200) throw new Error('AlAdhan API error');
+  const t=json.data.timings;
+  return{
+    fajr:parseTime(t.Fajr),
+    dhuhr:parseTime(t.Dhuhr),
+    asr:parseTime(t.Asr),
+    maghrib:parseTime(t.Maghrib),
+    isha:parseTime(t.Isha)
+  };
+}
+function todayKey(){const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
+function dateKey(d){return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
+function last7(){const a=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d);}return a;}
+function ini(n){return n.trim().split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}
+function avc(i){return AVC[i%AVC.length];}
+
+let _cachedDate=null;let cachedTimes=null;
+async function getTimes(){
+  const today=todayKey();
+  if(_cachedDate===today&&cachedTimes) return cachedTimes;
+  try{
+    cachedTimes=await fetchAlAdhanTimes(today);
+    _cachedDate=today;
+    return cachedTimes;
+  }catch(e){
+    console.error('AlAdhan fetch failed',e);
+    return cachedTimes||{fajr:5.07,dhuhr:12.12,asr:15.4,maghrib:17.83,isha:19.33};
+  }
+}
+let timerID=null;
+let unsubscribers=[];
+
+// ── Firestore helpers ─────────────────────────────────────────────────
+function memberDocRef(member,dateStr){
+  return doc(db,'salaat',`${dateStr}__${member}`);
+}
+
+async function togglePrayer(member,pkey){
+  const dk=todayKey();
+  const ref=memberDocRef(member,dk);
+  const snap=await getDoc(ref);
+  const data=snap.exists()?snap.data():{};
+  const cur=!!data[pkey];
+  await setDoc(ref,{[pkey]:!cur,updatedAt:serverTimestamp()},{merge:true});
+}
+
+async function flagMakeup(member,pkey){
+  const dk=todayKey();
+  const ref=memberDocRef(member,dk);
+  await setDoc(ref,{[`makeup_${pkey}`]:true,updatedAt:serverTimestamp()},{merge:true});
+}
+
+async function completeMakeup(member,pkey,dateStr){
+  const ref=memberDocRef(member,dateStr);
+  await setDoc(ref,{[`makeup_${pkey}`]:2,updatedAt:serverTimestamp()},{merge:true});
+}
+
+function subscribeToday(){
+  unsubscribers.forEach(u=>u());unsubscribers=[];
+  const dk=todayKey();
+  FAMILY_MEMBERS.forEach(m=>{
+    const ref=memberDocRef(m,dk);
+    const unsub=onSnapshot(ref,snap=>{
+      S.familyData[m]=snap.exists()?snap.data():{};
+      S.synced=true;S.syncErr=false;
+      render();
+    },err=>{S.syncErr=true;render();});
+    unsubscribers.push(unsub);
+  });
+}
+
+// For streak/makeup we fetch on demand
+let weekCache={};
+async function fetchWeekData(member){
+  const days=last7();const dk=todayKey();
+  const result={};
+  await Promise.all(days.map(async d=>{
+    const dkey=dateKey(d);
+    const snap=await getDoc(memberDocRef(member,dkey));
+    result[dkey]=snap.exists()?snap.data():{};
+  }));
+  weekCache[member]=result;
+  return result;
+}
+
+// ── Rendering helpers ─────────────────────────────────────────────────
+function nextInfo(times){
+  const now=new Date(),nowH=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+  let nm='',nt=0;
+  for(const p of PRAYERS){if(times[p.key]>nowH){nm=p.key;nt=times[p.key];break;}}
+  if(!nm){nm='fajr';nt=times.fajr+24;}
+  const diff=(nt-nowH)*3600,h=Math.floor(diff/3600),m=Math.floor((diff%3600)/60),s=Math.floor(diff%60);
+  return{name:nm,cd:h>0?`${h}h ${m}m`:`${m}m ${s}s`};
+}
+function curPrayer(times){
+  const nowH=new Date().getHours()+new Date().getMinutes()/60;
+  for(const p of [...PRAYERS].reverse()){if(nowH>=times[p.key])return p.key;}return'fajr';
+}
+function isPast(times,pk){
+  const nowH=new Date().getHours()+new Date().getMinutes()/60;
+  const idx=PRAYERS.findIndex(p=>p.key===pk);const nxt=PRAYERS[idx+1];
+  return nxt?nowH>=times[nxt.key]:nowH>=times[pk]+1.5;
+}
+function prayedToday(member,pkey){return!!(S.familyData[member]&&S.familyData[member][pkey]);}
+function makupFlagged(member,pkey){const d=S.familyData[member]||{};return d[`makeup_${pkey}`]===true||d[`makeup_${pkey}`]===2;}
+function makupDone(member,pkey){const d=S.familyData[member]||{};return d[`makeup_${pkey}`]===2;}
+
+function famBar(viewMember){
+  return FAMILY_MEMBERS.map((m,i)=>{
+    const [bg,fg]=avc(i);
+    const done=PRAYERS.filter(p=>prayedToday(m,p.key)).length;
+    const isMe=m===S.me;const isView=m===viewMember;
+    return`<div class="chip ${isView?'active':''}" onclick="setView('${m}')">
+      ${isMe?'<span class="you-badge">You</span>':''}
+      <div class="av" style="background:${bg};color:${fg}">${ini(m)}</div>
+      <span class="cn">${m.split(' ')[0]}</span>
+      <span class="cs">${done}/5</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Today tab ─────────────────────────────────────────────────────────
+function renderToday(times){
+  const vm=S.viewMember||S.me;
+  const cur=curPrayer(times);const{name:nm,cd}=nextInfo(times);
+  const np=PRAYERS.find(p=>p.key===nm);
+  const dateStr=new Date().toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'});
+  const syncStatus=S.syncErr?'<span class="sync-dot err"></span>Offline':'<span class="sync-dot live"></span>Live sync';
+
+  const prows=PRAYERS.map(p=>{
+    const done=prayedToday(vm,p.key);const past=isPast(times,p.key);
+    const missed=past&&!done&&!makupFlagged(vm,p.key);
+    const mkf=makupFlagged(vm,p.key)&&!makupDone(vm,p.key);
+    const mkd=makupDone(vm,p.key);
+    const canEdit=vm===S.me;
+    return`<div class="pr ${done?'done':mkd?'done':''} ${p.key===cur&&!done?'current':''}">
+      <div class="pi"><div class="pn">${p.name}<span class="ar">${p.ar}</span></div><div class="pt">${fmt(times[p.key])}${mkf?' · <span style="color:var(--amber)">Makeup pending</span>':''}${mkd?' · <span style="color:var(--green)">Makeup done</span>':''}</div></div>
+      ${canEdit&&missed?`<button class="mkb" onclick="doFlagMakeup('${vm}','${p.key}')" aria-label="Flag as makeup"><i class="ti ti-rotate"></i></button>`:''}
+      ${canEdit?`<button class="tick ${done||mkd?'done':''}" onclick="doToggle('${vm}','${p.key}')" aria-label="${done?'Unmark':'Mark'} ${p.name}"><i class="ti ti-check"></i></button>`:'<div style="width:36px"></div>'}
+    </div>`;
+  }).join('');
+
+  const sumRows=FAMILY_MEMBERS.map((m,i)=>{
+    const [bg,fg]=avc(i);
+    const ds=PRAYERS.map(p=>{const d=prayedToday(m,p.key);const mk=makupFlagged(m,p.key);return`<div class="dot ${d?'done':mk?'mkup':''}" title="${p.name}">${d||mk?'<i class="ti ti-check" style="font-size:9px"></i>':''}</div>`;}).join('');
+    return`<div class="srow"><div style="display:flex;align-items:center;gap:7px"><div class="av" style="width:26px;height:26px;font-size:10px;background:${bg};color:${fg}">${ini(m)}</div><span style="font-size:13px">${m}${m===S.me?' <span style="font-size:9px;color:var(--green)">(you)</span>':''}</span></div><div class="dots">${ds}</div></div>`;
+  }).join('');
+
+  return`
+    <div class="date-bar">${dateStr} &nbsp;·&nbsp; ${syncStatus}</div>
+    <div class="next-card">
+      <div><div class="nl">Next prayer</div><div class="nn">${np?.name}</div><div class="nt">${fmt(times[nm])}</div></div>
+      <div><div class="cdv" id="cd">${cd}</div><div class="cdl">remaining</div></div>
+    </div>
+    <div class="sec">Family</div><div class="fbar">${famBar(vm)}</div>
+    <div class="sec">Today — ${vm.split(' ')[0]}${vm!==S.me?' <span style="font-size:9px;color:var(--txt3)">(view only)</span>':''}</div>
+    <div class="pgrid">${prows}</div>
+    <div class="fsum"><div class="stitle">Family overview — live</div>${sumRows}</div>
+    <div class="legend">
+      <div class="leg"><div class="ld" style="background:var(--green)"></div>Prayed</div>
+      <div class="leg"><div class="ld" style="background:var(--amber)"></div>Makeup</div>
+      <div class="leg"><div class="ld" style="background:var(--card2);border:1px solid var(--bdr2)"></div>Missed</div>
+    </div>`;
+}
+
+// ── Streaks tab ───────────────────────────────────────────────────────
+async function renderStreaks(){
+  const vm=S.viewMember||S.me;
+  const el=document.getElementById('tab-content');
+  if(el)el.innerHTML=`<div class="loading" style="min-height:30vh"><div class="spinner"></div></div>`;
+  const wdata=await fetchWeekData(vm);
+  const days=last7();const td=todayKey();
+  const dl=['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+  const grid=days.map(d=>{
+    const dkey=dateKey(d);const fut=dkey>td;const lbl=dl[d.getDay()];const isTd=dkey===td;
+    const data=wdata[dkey]||{};
+    const sdots=PRAYERS.map(p=>{
+      if(fut)return`<div class="sp fut"></div>`;
+      const done=!!data[p.key];const mk=data[`makeup_${p.key}`];
+      return`<div class="sp ${done?'done':mk?'mkup':'miss'}" title="${p.name}"></div>`;
+    }).join('');
+    return`<div class="sd"><span class="sl ${isTd?'tod':''}">${lbl}</span><div class="sdots">${sdots}</div><span class="sn">${d.getDate()}</span></div>`;
+  }).join('');
+
+  let streak=0,cs=0,total=0,done7=0;
+  days.forEach(d=>{
+    const dkey=dateKey(d);if(dkey>td)return;
+    total+=5;const data=wdata[dkey]||{};
+    const dd=PRAYERS.filter(p=>!!data[p.key]||!!data[`makeup_${p.key}`]).length;
+    done7+=dd;
+    if(dd===5){cs++;}else{if(cs>streak)streak=cs;cs=0;}
+  });
+  if(cs>streak)streak=cs;
+  const pct=total>0?Math.round(done7/total*100):0;
+
+  const html=`
+    <div class="sec">Member</div><div class="fbar">${famBar(vm)}</div>
+    <div class="sec">Last 7 days — ${vm.split(' ')[0]}</div>
+    <div class="sgrid">${grid}</div>
+    <div class="legend">
+      <div class="leg"><div class="sp done" style="display:inline-block;border-radius:50%;width:10px;height:10px"></div> Prayed</div>
+      <div class="leg"><div class="sp mkup" style="display:inline-block;background:var(--amber);border-radius:50%;width:10px;height:10px"></div> Makeup</div>
+      <div class="leg"><div class="sp miss" style="display:inline-block"></div> Missed</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="sv" style="color:var(--green)">${streak}</div><div class="sl2">perfect day streak</div></div>
+      <div class="stat"><div class="sv">${pct}%</div><div class="sl2">7-day completion</div></div>
+    </div>`;
+  if(el)el.innerHTML=html;
+}
+
+// ── Makeup tab ────────────────────────────────────────────────────────
+async function renderMakeup(){
+  const vm=S.viewMember||S.me;
+  const el=document.getElementById('tab-content');
+  if(el)el.innerHTML=`<div class="loading" style="min-height:30vh"><div class="spinner"></div></div>`;
+  const wdata=await fetchWeekData(vm);
+  const td=todayKey();
+
+  const missed=[];
+  last7().forEach(d=>{
+    const dkey=dateKey(d);if(dkey===td)return;
+    const data=wdata[dkey]||{};
+    PRAYERS.forEach(p=>{
+      const done=!!data[p.key];const mk=data[`makeup_${p.key}`];
+      if(!done&&(!mk||mk===true)){
+        missed.push({p,dkey,date:d,mk:mk===true});
+      }
+    });
+  });
+
+  const canEdit=vm===S.me;
+  const rows=missed.length===0
+    ?`<div class="nomk"><i class="ti ti-circle-check" style="font-size:22px;color:var(--green)"></i><br>No pending qadha in the last 7 days</div>`
+    :missed.map(item=>{
+      const ds=item.date.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'});
+      return`<div class="mkrow">
+        <div><div class="mkn">${item.p.name} <span style="font-size:12px;color:var(--txt3)">${item.p.ar}</span></div><div class="mkd">${ds}${item.mk?' · <span style="color:var(--amber)">Flagged</span>':''}</div></div>
+        ${canEdit?`<button class="mkdone" onclick="doCompleteMakeup('${vm}','${item.p.key}','${item.dkey}')">Mark done</button>`:'<span style="font-size:11px;color:var(--txt3)">View only</span>'}
+      </div>`;
+    }).join('');
+
+  const mkDoneCount=Object.values(wdata).reduce((acc,data)=>{
+    return acc+PRAYERS.filter(p=>data[`makeup_${p.key}`]===2).length;
+  },0);
+
+  const html=`
+    <div class="sec">Member</div><div class="fbar">${famBar(vm)}</div>
+    <div class="mksec"><div class="stitle">Pending qadha — ${vm.split(' ')[0]}</div>${rows}</div>
+    <div class="stat-row">
+      <div class="stat"><div class="sv" style="color:var(--amber)">${missed.filter(m=>!m.mk).length}</div><div class="sl2">pending</div></div>
+      <div class="stat"><div class="sv" style="color:var(--green)">${mkDoneCount}</div><div class="sl2">made up (7 days)</div></div>
+    </div>
+    <p style="font-size:11px;color:var(--txt3);text-align:center;padding:0 1rem">Missed prayers from the past 7 days. You can only mark your own qadha as complete.</p>`;
+  if(el)el.innerHTML=html;
+}
+
+// ── Qibla tab ─────────────────────────────────────────────────────────
+function renderQibla(){
+  const hdg=S.compassHdg;const rel=hdg!==null?(QIBLA-hdg+360)%360:null;
+  const needleRot=rel!==null?rel:QIBLA;
+  return`<div class="qwrap">
+    <div class="sec" style="align-self:flex-start">Qibla — Pretoria to Makkah</div>
+    <div class="compass">
+      <div class="cring"></div>
+      <span class="cc" style="top:8px;left:50%;transform:translateX(-50%)">N</span>
+      <span class="cc" style="bottom:8px;left:50%;transform:translateX(-50%)">S</span>
+      <span class="cc" style="left:8px;top:50%;transform:translateY(-50%)">W</span>
+      <span class="cc" style="right:8px;top:50%;transform:translateY(-50%)">E</span>
+      <div style="position:absolute;width:5px;height:90px;border-radius:3px;background:var(--green);transform-origin:bottom center;bottom:50%;left:calc(50% - 2.5px);transform:rotate(${needleRot}deg)"></div>
+      <div style="position:absolute;width:10px;height:10px;border-radius:50%;background:var(--green)"></div>
+      <span style="position:absolute;bottom:28px;font-size:9px;color:var(--green)">▲ Makkah</span>
+    </div>
+    <div class="qb">${rel!==null?Math.round(rel)+'°':QIBLA+'°'}</div>
+    <div class="qi">${rel!==null?'Live bearing from your device':'Fixed bearing from Pretoria to Makkah'}<br>${S.compassErr?`<span style="color:var(--red);font-size:11px">${S.compassErr}</span>`:''}</div>
+    ${hdg===null?`<button class="qbtn" onclick="startCompass()"><i class="ti ti-compass"></i> Enable live compass</button>`:''}
+    <p style="font-size:11px;color:var(--txt3);text-align:center">Point the N marker to north, then face the green needle toward Makkah</p>
+  </div>`;
+}
+
+// ── Who am I screen ───────────────────────────────────────────────────
+function renderWhoAmI(){
+  const chips=FAMILY_MEMBERS.map((m,i)=>{
+    const [bg,fg]=avc(i);
+    return`<div class="name-chip" onclick="selectMe('${m}')">
+      <div class="av" style="background:${bg};color:${fg};width:38px;height:38px;flex-shrink:0">${ini(m)}</div>
+      <span>${m}</span>
+      <i class="ti ti-chevron-right" style="color:var(--txt3)"></i>
+    </div>`;
+  }).join('');
+  return`<div class="setup">
+    <div style="font-size:42px">🕌</div>
+    <h2>Omar Family<br>Salaat Tracker</h2>
+    <p>Who are you? Your prayer log will be linked to this name across all family devices.</p>
+    <div class="name-grid">${chips}</div>
+  </div>`;
+}
+
+// ── Main render ───────────────────────────────────────────────────────
+async function render(){
+  if(!S.me){document.getElementById('app').innerHTML=renderWhoAmI();return;}
+  if(!S.viewMember)S.viewMember=S.me;
+  const times=await getTimes();
+
+  const nav=`<nav class="nav">
+    <button class="nb ${S.tab==='today'?'active':''}" onclick="setTab('today')"><i class="ti ti-calendar"></i>Today</button>
+    <button class="nb ${S.tab==='streak'?'active':''}" onclick="setTab('streak')"><i class="ti ti-flame"></i>Streaks</button>
+    <button class="nb ${S.tab==='makeup'?'active':''}" onclick="setTab('makeup')"><i class="ti ti-rotate"></i>Qadha</button>
+    <button class="nb ${S.tab==='qibla'?'active':''}" onclick="setTab('qibla')"><i class="ti ti-compass"></i>Qibla</button>
+  </nav>`;
+
+  let pg='';
+  if(S.tab==='today') pg=renderToday(times);
+  else if(S.tab==='qibla') pg=renderQibla();
+  else pg=`<div id="tab-content"><div class="loading" style="min-height:30vh"><div class="spinner"></div></div></div>`;
+
+  document.getElementById('app').innerHTML=`
+    <div class="hdr"><h1>Salaat Tracker</h1><p>Omar Family · Pretoria · Karachi method</p><p style="font-size:10px;color:var(--txt3);margin-top:4px">Created by Jardine Omar using Claude AI &nbsp;·&nbsp; Ver1 Jun 2026</p></div>
+    ${pg}${nav}`;
+
+  if(S.tab==='streak') renderStreaks();
+  else if(S.tab==='makeup') renderMakeup();
+}
+
+// ── Global event handlers ─────────────────────────────────────────────
+window.selectMe=async function(name){
+  S.me=name;S.viewMember=name;
+  localStorage.setItem('salaat_me',name);
+  subscribeToday();await render();
+};
+window.setTab=function(t){S.tab=t;render();};
+window.setView=function(m){S.viewMember=m;render();};
+window.doToggle=async function(m,p){await togglePrayer(m,p);};
+window.doFlagMakeup=async function(m,p){await flagMakeup(m,p);};
+window.doCompleteMakeup=async function(m,p,dk){await completeMakeup(m,p,dk);renderMakeup();};
+
+window.startCompass=function(){
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')attachC();else{S.compassErr='Permission denied';render();}}).catch(()=>{S.compassErr='Permission error';render();});
+  }else if(window.DeviceOrientationEvent){attachC();}
+  else{S.compassErr='Compass not available';render();}
+};
+function attachC(){
+  window.addEventListener('deviceorientationabsolute',onO,true);
+  window.addEventListener('deviceorientation',onO,true);
+}
+function onO(e){
+  let h=null;
+  if(e.absolute&&e.alpha!==null)h=(360-e.alpha)%360;
+  else if(e.webkitCompassHeading!==undefined)h=e.webkitCompassHeading;
+  else if(e.alpha!==null)h=(360-e.alpha)%360;
+  if(h!==null){S.compassHdg=Math.round(h);if(S.tab==='qibla')render();}
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────
+render().then(()=>{if(S.me) subscribeToday();});
+
+if(timerID)clearInterval(timerID);
+timerID=setInterval(async()=>{
+  if(S.tab==='today'){
+    const times=await getTimes();
+    const{cd}=nextInfo(times);
+    const el=document.getElementById('cd');
+    if(el)el.textContent=cd;
+  }
+},1000);
+</script>
+</body>
+</html>
